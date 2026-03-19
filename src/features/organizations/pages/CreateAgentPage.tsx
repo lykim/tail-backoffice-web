@@ -19,7 +19,7 @@ export function CreateAgentPage() {
   const handleSubmit = (data: CreateAgentFormData) => {
     createMutation.mutate(data, {
       onSuccess: () => {
-        setTimeout(() => navigate({ to: '/organizations' as string }), REDIRECT_DELAY_MS);
+        setTimeout(() => navigate({ to: '/organizations' }), REDIRECT_DELAY_MS);
       },
     });
   };
