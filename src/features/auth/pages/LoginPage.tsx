@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { Navigate } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormField } from '@/components/FormField';
 import { useLogin } from '@/features/auth/hooks/useLogin';
 import { useAuth } from '@/features/auth/context/AuthContext';
 
@@ -19,25 +19,25 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export function LoginPage() {
   const { isAuthenticated } = useAuth();
   const loginMutation = useLogin();
-
-  if (isAuthenticated) {
-    return <Navigate to="/" />;
-  }
-
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    defaultValues: { username: '', password: '' },
   });
 
-  const onSubmit = (data: LoginFormData) => {
+  if (isAuthenticated) {
+    return <Navigate to="/" />;
+  }
+
+  const handleLogin = (data: LoginFormData) => {
     loginMutation.mutate(data);
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
+    <div className="flex min-h-screen items-center justify-center bg-surface p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center">Backoffice</CardTitle>
@@ -46,33 +46,35 @@ export function LoginPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+          <form onSubmit={handleSubmit(handleLogin)} className="space-y-4">
+            <FormField
+              label="Username"
+              htmlFor="username"
+              error={errors.username?.message}
+              required
+            >
               <Input
                 id="username"
                 type="text"
                 placeholder="Enter your username"
                 {...register('username')}
               />
-              {errors.username && (
-                <p className="text-sm text-red-500">{errors.username.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+            </FormField>
+            <FormField
+              label="Password"
+              htmlFor="password"
+              error={errors.password?.message}
+              required
+            >
               <Input
                 id="password"
                 type="password"
                 placeholder="Enter your password"
                 {...register('password')}
               />
-              {errors.password && (
-                <p className="text-sm text-red-500">{errors.password.message}</p>
-              )}
-            </div>
+            </FormField>
             {loginMutation.isError && (
-              <p className="text-sm text-red-500">Invalid username or password</p>
+              <p className="text-sm text-destructive">Invalid username or password</p>
             )}
             <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
               {loginMutation.isPending ? 'Signing in...' : 'Sign in'}

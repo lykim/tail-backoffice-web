@@ -1,6 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-const apiClient = axios.create({
+export const apiClient = axios.create({
   baseURL: '/api/v1',
   headers: {
     'Content-Type': 'application/json',
@@ -38,4 +38,3 @@ apiClient.interceptors.response.use(
   }
 );
 
-export default apiClient;

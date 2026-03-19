@@ -1,3 +1,5 @@
+import type { OrganizationType } from '@/types/organization.types';
+
 export type Permission =
   | 'organization.view'
   | 'organization.create'
@@ -5,8 +7,6 @@ export type Permission =
   | 'user.view'
   | 'user.create'
   | 'user.update';
-
-export type OrganizationType = 'PLATFORM' | 'MERCHANT' | 'AGENT';
 
 export type MembershipRole = 'OWNER' | 'ADMIN' | 'OPERATOR';
 

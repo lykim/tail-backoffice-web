@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { organizationsApi } from '@/api/organizations.api';
+import { organizationKeys, organizationsApi } from '@/api/organizations.api';
+
 import type { CreateMerchantRequest } from '@/types/organization.types';
 
 export function useCreateMerchant() {
@@ -8,7 +9,7 @@ export function useCreateMerchant() {
   return useMutation({
     mutationFn: (data: CreateMerchantRequest) => organizationsApi.createMerchant(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      queryClient.invalidateQueries({ queryKey: organizationKeys.all });
     },
   });
 }

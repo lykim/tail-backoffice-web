@@ -1,8 +1,10 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { Home, Plus, LogOut } from 'lucide-react';
+import { Home, Plus, LogOut, X } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { PermissionGate } from '@/components/guards/PermissionGate';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { cn } from '@/lib/utils';
+
 import type { Permission } from '@/types/auth.types';
 
 interface NavItem {
@@ -12,7 +14,7 @@ interface NavItem {
   permission?: Permission;
 }
 
-const navItems: NavItem[] = [
+const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', path: '/', icon: <Home className="h-5 w-5" /> },
   {
     label: 'Create Merchant',
@@ -22,62 +24,98 @@ const navItems: NavItem[] = [
   },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const location = useLocation();
   const { logout, memberships } = useAuth();
 
   const activeMembership = memberships[0];
 
+  const handleNavClick = () => {
+    onClose();
+  };
+
   return (
-    <aside className="w-64 bg-gray-900 text-white flex flex-col">
-      <div className="p-4 border-b border-gray-800">
-        <h1 className="text-xl font-bold">Backoffice</h1>
-        {activeMembership && (
-          <p className="text-xs text-gray-400 mt-1">
-            {activeMembership.organizationType} · {activeMembership.role}
-          </p>
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:translate-x-0 lg:static lg:z-auto',
+          isOpen ? 'translate-x-0' : '-translate-x-full',
         )}
-      </div>
+      >
+        <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
+          <div>
+            <h1 className="text-xl font-bold">Backoffice</h1>
+            {activeMembership && (
+              <p className="text-xs text-sidebar-muted mt-1">
+                {activeMembership.organizationType} · {activeMembership.role}
+              </p>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-md p-1.5 text-sidebar-muted hover:text-sidebar-foreground lg:hidden"
+            aria-label="Close sidebar"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
-      <nav className="flex-1 p-4 space-y-1">
-        {navItems.map((item) => {
-          const content = (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={cn(
-                'flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                location.pathname === item.path
-                  ? 'bg-gray-800 text-white'
-                  : 'text-gray-300 hover:bg-gray-800 hover:text-white'
-              )}
-            >
-              {item.icon}
-              {item.label}
-            </Link>
-          );
-
-          if (item.permission) {
-            return (
-              <PermissionGate key={item.path} permission={item.permission}>
-                {content}
-              </PermissionGate>
+        <nav className="flex-1 p-4 space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const isActive = location.pathname === item.path;
+            const link = (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={handleNavClick}
+                className={cn(
+                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-sidebar-accent text-sidebar-foreground'
+                    : 'text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                )}
+              >
+                {item.icon}
+                {item.label}
+              </Link>
             );
-          }
 
-          return content;
-        })}
-      </nav>
+            if (item.permission) {
+              return (
+                <PermissionGate key={item.path} permission={item.permission}>
+                  {link}
+                </PermissionGate>
+              );
+            }
 
-      <div className="p-4 border-t border-gray-800">
-        <button
-          onClick={logout}
-          className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:bg-gray-800 hover:text-white w-full transition-colors"
-        >
-          <LogOut className="h-5 w-5" />
-          Logout
-        </button>
-      </div>
-    </aside>
+            return link;
+          })}
+        </nav>
+
+        <div className="p-4 space-y-3 border-t border-sidebar-border">
+          <ThemeToggle variant="full" />
+          <button
+            onClick={logout}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          >
+            <LogOut className="h-5 w-5" />
+            Logout
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }
