@@ -1,7 +1,8 @@
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Navigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +19,7 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
   const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const loginMutation = useLogin();
   const {
     register,
@@ -28,8 +30,14 @@ export function LoginPage() {
     defaultValues: { username: '', password: '' },
   });
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate({ to: '/', replace: true });
+    }
+  }, [isAuthenticated, navigate]);
+
   if (isAuthenticated) {
-    return <Navigate to="/" />;
+    return null;
   }
 
   const handleLogin = (data: LoginFormData) => {
