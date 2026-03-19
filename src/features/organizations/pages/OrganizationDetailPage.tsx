@@ -1,11 +1,16 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState } from '@/components/ErrorState';
 import { PageSkeleton } from '@/components/PageSkeleton';
+import { PermissionGate } from '@/components/guards/PermissionGate';
 import { useOrganization } from '@/features/organizations/hooks/useOrganization';
+import { useChangeOrganizationStatus } from '@/features/organizations/hooks/useChangeOrganizationStatus';
+
+import type { OrganizationStatus } from '@/types/organization.types';
 
 interface DetailItemProps {
   label: string;
@@ -26,6 +31,14 @@ function DetailItem({ label, children }: DetailItemProps) {
 export function OrganizationDetailPage() {
   const { organizationId } = useParams({ strict: false }) as { organizationId: string };
   const { data: organization, isLoading, isError, refetch } = useOrganization(organizationId);
+  const changeStatusMutation = useChangeOrganizationStatus();
+
+  const handleChangeStatus = (newStatus: OrganizationStatus) => {
+    changeStatusMutation.mutate({
+      organizationId,
+      request: { status: newStatus },
+    });
+  };
 
   if (isLoading) {
     return <PageSkeleton />;
@@ -51,6 +64,45 @@ export function OrganizationDetailPage() {
             <ArrowLeft className="h-4 w-4" />
             Back to Dashboard
           </Link>
+        }
+        action={
+          <div className="flex gap-2">
+            <PermissionGate permission="player.view">
+              <Link
+                to="/organizations/$organizationId/players"
+                params={{ organizationId }}
+              >
+                <Button variant="outline" size="sm">
+                  <Users className="mr-2 h-4 w-4" />
+                  View Players
+                </Button>
+              </Link>
+            </PermissionGate>
+            <PermissionGate permission="organization.activate">
+              {organization.status !== 'ACTIVE' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleChangeStatus('ACTIVE')}
+                  disabled={changeStatusMutation.isPending}
+                >
+                  Activate
+                </Button>
+              )}
+            </PermissionGate>
+            <PermissionGate permission="organization.deactivate">
+              {organization.status === 'ACTIVE' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleChangeStatus('SUSPENDED')}
+                  disabled={changeStatusMutation.isPending}
+                >
+                  Suspend
+                </Button>
+              )}
+            </PermissionGate>
+          </div>
         }
       />
 

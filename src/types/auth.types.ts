@@ -4,9 +4,22 @@ export type Permission =
   | 'organization.view'
   | 'organization.create'
   | 'organization.update'
+  | 'organization.activate'
+  | 'organization.deactivate'
+  | 'membership.view'
+  | 'membership.create'
+  | 'membership.update'
+  | 'membership.remove'
+  | 'membership.assign_admin'
+  | 'membership.assign_operator'
   | 'user.view'
   | 'user.create'
-  | 'user.update';
+  | 'user.update'
+  | 'player.view'
+  | 'player.create'
+  | 'player.update'
+  | 'player.activate'
+  | 'player.deactivate';
 
 export type MembershipRole = 'OWNER' | 'ADMIN' | 'OPERATOR';
 
