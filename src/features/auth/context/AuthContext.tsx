@@ -1,13 +1,17 @@
-import { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react';
-import { setAccessToken } from '@/api/client';
+import { createContext, useContext, useState, useCallback, useMemo, useEffect, type ReactNode } from 'react';
+import { setAccessToken, getAccessToken } from '@/api/client';
 import type { Membership, Permission } from '@/types/auth.types';
+
+const MEMBERSHIPS_KEY = 'memberships';
 
 interface AuthState {
   isAuthenticated: boolean;
   memberships: Membership[];
+  isLoading: boolean;
 }
 
-interface AuthContextValue extends AuthState {
+interface AuthContextValue extends Omit<AuthState, 'isLoading'> {
+  isLoading: boolean;
   login: (token: string, memberships: Membership[]) => void;
   logout: () => void;
   hasPermission: (permission: Permission) => boolean;
@@ -17,25 +21,66 @@ interface AuthContextValue extends AuthState {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function loadMemberships(): Membership[] {
+  try {
+    const stored = localStorage.getItem(MEMBERSHIPS_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveMemberships(memberships: Membership[]) {
+  localStorage.setItem(MEMBERSHIPS_KEY, JSON.stringify(memberships));
+}
+
+function clearMemberships() {
+  localStorage.removeItem(MEMBERSHIPS_KEY);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [authState, setAuthState] = useState<AuthState>({
     isAuthenticated: false,
     memberships: [],
+    isLoading: true,
   });
+
+  useEffect(() => {
+    const token = getAccessToken();
+    const memberships = loadMemberships();
+    
+    if (token && memberships.length > 0) {
+      setAuthState({
+        isAuthenticated: true,
+        memberships,
+        isLoading: false,
+      });
+    } else {
+      setAuthState({
+        isAuthenticated: false,
+        memberships: [],
+        isLoading: false,
+      });
+    }
+  }, []);
 
   const login = useCallback((token: string, memberships: Membership[]) => {
     setAccessToken(token);
+    saveMemberships(memberships);
     setAuthState({
       isAuthenticated: true,
       memberships,
+      isLoading: false,
     });
   }, []);
 
   const logout = useCallback(() => {
     setAccessToken(null);
+    clearMemberships();
     setAuthState({
       isAuthenticated: false,
       memberships: [],
+      isLoading: false,
     });
   }, []);
 

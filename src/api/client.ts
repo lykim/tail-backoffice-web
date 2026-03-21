@@ -1,5 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
+const TOKEN_KEY = 'accessToken';
+
 export const apiClient = axios.create({
   baseURL: '/api/v1',
   headers: {
@@ -7,20 +9,23 @@ export const apiClient = axios.create({
   },
 });
 
-let accessToken: string | null = null;
-
 export function setAccessToken(token: string | null) {
-  accessToken = token;
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
 }
 
 export function getAccessToken(): string | null {
-  return accessToken;
+  return localStorage.getItem(TOKEN_KEY);
 }
 
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    if (accessToken) {
-      config.headers.Authorization = `Bearer ${accessToken}`;
+    const token = getAccessToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
