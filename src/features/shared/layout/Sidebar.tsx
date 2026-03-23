@@ -6,12 +6,14 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { cn } from '@/lib/utils';
 
 import type { Permission } from '@/types/auth.types';
+import type { OrganizationType } from '@/types/organization.types';
 
 interface NavItem {
   label: string;
   path: string;
   icon: React.ReactNode;
   permission?: Permission;
+  requiredOrgTypes?: OrganizationType[];
   separator?: boolean;
 }
 
@@ -23,12 +25,14 @@ const NAV_ITEMS: NavItem[] = [
     path: '/organizations/create-merchant',
     icon: <Plus className="h-5 w-5" />,
     permission: 'organization.create',
+    requiredOrgTypes: ['PLATFORM'],
   },
   {
     label: 'Create Agent',
     path: '/organizations/create-agent',
     icon: <Plus className="h-5 w-5" />,
     permission: 'organization.create',
+    requiredOrgTypes: ['PLATFORM', 'MERCHANT'],
   },
   {
     label: 'Create Player',
@@ -62,6 +66,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { logout, memberships } = useAuth();
 
   const activeMembership = memberships[0];
+
+  const userOrgTypes = memberships.map((m) => m.organizationType);
+
+  const hasRequiredOrgType = (requiredTypes?: OrganizationType[]): boolean => {
+    if (!requiredTypes || requiredTypes.length === 0) return true;
+    return requiredTypes.some((t) => userOrgTypes.includes(t));
+  };
 
   const handleNavClick = () => {
     onClose();
@@ -103,6 +114,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         <nav className="flex-1 overflow-y-auto p-4 space-y-1">
           {NAV_ITEMS.map((item) => {
+            if (!hasRequiredOrgType(item.requiredOrgTypes)) {
+              return null;
+            }
+
             const isActive = location.pathname === item.path;
             const link = (
               <>

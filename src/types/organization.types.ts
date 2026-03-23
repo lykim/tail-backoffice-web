@@ -39,6 +39,7 @@ export interface ViewOrganizationsParams {
 export interface ViewOrganizationsResponse {
   items: Organization[];
   page: PageMetadata;
+  allowedTypes: OrganizationType[];
 }
 
 export interface ViewOrganizationHierarchyResponse {

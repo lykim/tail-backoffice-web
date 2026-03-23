@@ -73,6 +73,13 @@ export function OrganizationsListPage() {
 
   const organizations = data?.items ?? [];
   const pageInfo = data?.page;
+  const allowedTypes = data?.allowedTypes ?? [];
+
+  const typeLabels: Record<OrganizationType, string> = {
+    PLATFORM: 'Platform',
+    MERCHANT: 'Merchant',
+    AGENT: 'Agent',
+  };
 
   return (
     <div className="space-y-6">
@@ -108,9 +115,9 @@ export function OrganizationsListPage() {
           className="px-3 py-2 border rounded-md bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
         >
           <option value="">All Types</option>
-          <option value="PLATFORM">Platform</option>
-          <option value="MERCHANT">Merchant</option>
-          <option value="AGENT">Agent</option>
+          {allowedTypes.map((type) => (
+            <option key={type} value={type}>{typeLabels[type]}</option>
+          ))}
         </select>
 
         <select

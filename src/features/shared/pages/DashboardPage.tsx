@@ -10,6 +10,10 @@ import { useAuth } from '@/features/auth/context/AuthContext';
 export function DashboardPage() {
   const { memberships } = useAuth();
 
+  const userOrgTypes = memberships.map((m) => m.organizationType);
+  const hasPlatformMembership = userOrgTypes.includes('PLATFORM');
+  const hasMerchantMembership = userOrgTypes.includes('MERCHANT');
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -53,22 +57,31 @@ export function DashboardPage() {
         </Card>
 
         <PermissionGate permission="organization.create">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Plus className="h-5 w-5" />
-                Quick Actions
-              </CardTitle>
-              <CardDescription>Common tasks</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link to="/organizations/create-merchant">
-                <Button variant="outline" className="w-full">
-                  Create Merchant
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
+          {(hasPlatformMembership || hasMerchantMembership) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Plus className="h-5 w-5" />
+                  Quick Actions
+                </CardTitle>
+                <CardDescription>Common tasks</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {hasPlatformMembership && (
+                  <Link to="/organizations/create-merchant">
+                    <Button variant="outline" className="w-full">
+                      Create Merchant
+                    </Button>
+                  </Link>
+                )}
+                <Link to="/organizations/create-agent">
+                  <Button variant="outline" className="w-full">
+                    Create Agent
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
         </PermissionGate>
       </div>
     </div>
