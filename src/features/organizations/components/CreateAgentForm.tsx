@@ -1,9 +1,10 @@
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/FormField';
+import { ParentMerchantSelector } from './ParentMerchantSelector';
 
 const createAgentSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100, 'Name is too long'),
@@ -21,13 +22,13 @@ interface CreateAgentFormProps {
   onSubmit: (data: CreateAgentFormData) => void;
   isSubmitting: boolean;
   error?: string | null;
-  parentOrganizations: Array<{ id: string; name: string }>;
 }
 
-export function CreateAgentForm({ onSubmit, isSubmitting, error, parentOrganizations }: CreateAgentFormProps) {
+export function CreateAgentForm({ onSubmit, isSubmitting, error }: CreateAgentFormProps) {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<CreateAgentFormData>({
     resolver: zodResolver(createAgentSchema),
@@ -63,23 +64,21 @@ export function CreateAgentForm({ onSubmit, isSubmitting, error, parentOrganizat
         />
       </FormField>
       <FormField
-        label="Parent Organization"
+        label="Parent Merchant"
         htmlFor="parentOrganizationId"
-        error={errors.parentOrganizationId?.message}
         required
       >
-        <select
-          id="parentOrganizationId"
-          {...register('parentOrganizationId')}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <option value="">Select parent organization</option>
-          {parentOrganizations.map((org) => (
-            <option key={org.id} value={org.id}>
-              {org.name}
-            </option>
-          ))}
-        </select>
+        <Controller
+          name="parentOrganizationId"
+          control={control}
+          render={({ field }) => (
+            <ParentMerchantSelector
+              value={field.value}
+              onChange={field.onChange}
+              error={errors.parentOrganizationId?.message}
+            />
+          )}
+        />
       </FormField>
       {error && (
         <p className="text-sm text-destructive">{error}</p>
