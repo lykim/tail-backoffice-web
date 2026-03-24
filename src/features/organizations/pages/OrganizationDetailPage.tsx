@@ -12,6 +12,28 @@ import { useChangeOrganizationStatus } from '@/features/organizations/hooks/useC
 
 import type { OrganizationStatus } from '@/types/organization.types';
 
+function ParentOrganizationLink({ parentId }: { parentId: string }) {
+  const { data: parent, isLoading } = useOrganization(parentId);
+
+  if (isLoading) {
+    return <span className="text-muted-foreground">Loading...</span>;
+  }
+
+  if (!parent) {
+    return <span className="text-muted-foreground">Unknown</span>;
+  }
+
+  return (
+    <Link
+      to="/organizations/$organizationId"
+      params={{ organizationId: parentId }}
+      className="text-primary hover:underline"
+    >
+      {parent.name}
+    </Link>
+  );
+}
+
 interface DetailItemProps {
   label: string;
   children: React.ReactNode;
@@ -112,14 +134,15 @@ export function OrganizationDetailPage() {
         </CardHeader>
         <CardContent>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <DetailItem label="ID">{organization.id}</DetailItem>
             <DetailItem label="Code">{organization.code}</DetailItem>
             <DetailItem label="Type">{organization.type}</DetailItem>
             <DetailItem label="Status">
               <StatusBadge status={organization.status} />
             </DetailItem>
             {organization.parentId && (
-              <DetailItem label="Parent ID">{organization.parentId}</DetailItem>
+              <DetailItem label="Parent">
+                <ParentOrganizationLink parentId={organization.parentId} />
+              </DetailItem>
             )}
           </dl>
         </CardContent>
