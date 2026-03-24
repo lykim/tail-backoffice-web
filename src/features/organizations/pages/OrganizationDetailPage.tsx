@@ -139,7 +139,7 @@ export function OrganizationDetailPage() {
             <DetailItem label="Status">
               <StatusBadge status={organization.status} />
             </DetailItem>
-            {organization.parentId && (
+            {organization.type === 'AGENT' && organization.parentId && (
               <DetailItem label="Parent">
                 <ParentOrganizationLink parentId={organization.parentId} />
               </DetailItem>
