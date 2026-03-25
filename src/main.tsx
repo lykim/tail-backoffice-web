@@ -9,7 +9,7 @@ import './index.css'
 
 const STALE_TIME_MS = 1000 * 60 * 5;
 
-const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: STALE_TIME_MS,

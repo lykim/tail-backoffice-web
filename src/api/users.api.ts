@@ -5,6 +5,8 @@ import type {
   AssignableOrganizationsResponse,
   CreateBackofficeUserRequest,
   CreateBackofficeUserResponse,
+  SearchUsersParams,
+  SearchUsersResponse,
 } from '@/types/user.types';
 
 export const userKeys = {
@@ -25,6 +27,10 @@ export const usersApi = {
       '/users/assignable-organizations',
       { params },
     );
+    return data;
+  },
+  search: async (params: SearchUsersParams): Promise<SearchUsersResponse> => {
+    const { data } = await apiClient.get<SearchUsersResponse>('/users/search', { params });
     return data;
   },
 };

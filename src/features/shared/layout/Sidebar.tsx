@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { Home, Building2, Plus, Users, UserPlus, Shield, LogOut, X } from 'lucide-react';
+import { Home, Building2, Plus, UserPlus, Shield, LogOut, X } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { PermissionGate } from '@/components/guards/PermissionGate';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -33,12 +33,6 @@ const NAV_ITEMS: NavItem[] = [
     icon: <Plus className="h-5 w-5" />,
     permission: 'organization.create',
     requiredOrgTypes: ['PLATFORM', 'MERCHANT'],
-  },
-  {
-    label: 'Create Player',
-    path: '/players/create',
-    icon: <Users className="h-5 w-5" />,
-    permission: 'player.create',
     separator: true,
   },
   {
@@ -52,6 +46,7 @@ const NAV_ITEMS: NavItem[] = [
     path: '/memberships/assign',
     icon: <Shield className="h-5 w-5" />,
     permission: 'membership.create',
+    requiredOrgTypes: ['PLATFORM'],
     separator: true,
   },
 ];

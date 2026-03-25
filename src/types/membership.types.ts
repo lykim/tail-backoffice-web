@@ -25,3 +25,31 @@ export interface ChangeMembershipRoleResponse {
   organizationId: string;
   role: string;
 }
+
+export interface UserMembershipItem {
+  organizationId: string;
+  organizationName: string;
+  organizationCode: string;
+  organizationType: string;
+  role: string;
+  status: string;
+}
+
+export interface ViewUserMembershipsResponse {
+  items: UserMembershipItem[];
+}
+
+export interface ReplaceUserMembershipsRequest {
+  memberships: ReplaceUserMembershipEntry[];
+}
+
+export interface ReplaceUserMembershipEntry {
+  organizationId: string;
+  role: string;
+  status: string;
+}
+
+export interface ReplaceUserMembershipsResponse {
+  totalAssigned: number;
+  assignedOrganizationIds: string[];
+}

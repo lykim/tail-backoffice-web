@@ -1,65 +1,106 @@
+import { useState, useCallback, useEffect } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Search, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/PageHeader';
-import { PageSkeleton } from '@/components/PageSkeleton';
 import { FormField } from '@/components/FormField';
-import { useAssignMembership } from '@/features/memberships/hooks/useAssignMembership';
-import { useOrganizations } from '@/features/organizations/hooks/useOrganizations';
+import {
+  MembershipAssignmentSection,
+  type SelectedMembership,
+} from '@/components/MembershipAssignmentSection';
+import { useSearchUsers } from '@/features/users/hooks/useSearchUsers';
+import { useUserMemberships } from '@/features/memberships/hooks/useUserMemberships';
+import { membershipKeys, membershipsApi } from '@/api/memberships.api';
 
-const MEMBERSHIP_ROLES = ['ADMIN', 'OPERATOR'] as const;
-const MEMBERSHIP_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
-
-const assignMembershipSchema = z.object({
-  userId: z.string().min(1, 'User ID is required'),
-  organizationId: z.string().min(1, 'Organization is required'),
-  role: z.enum(MEMBERSHIP_ROLES, { message: 'Role is required' }),
-  status: z.enum(MEMBERSHIP_STATUSES, { message: 'Status is required' }),
-});
-
-type AssignMembershipFormData = z.infer<typeof assignMembershipSchema>;
+import type { MembershipRoleType } from '@/types/user.types';
 
 const REDIRECT_DELAY_MS = 1200;
 
 export function AssignMembershipPage() {
   const navigate = useNavigate();
-  const assignMutation = useAssignMembership();
-  const { data: orgsData, isLoading: orgsLoading } = useOrganizations();
+  const queryClient = useQueryClient();
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<AssignMembershipFormData>({
-    resolver: zodResolver(assignMembershipSchema),
-    defaultValues: { userId: '', organizationId: '', role: 'OPERATOR', status: 'ACTIVE' },
-  });
+  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [selectedUser, setSelectedUser] = useState<{ id: string; username: string } | null>(null);
+  const { data: usersData, isLoading: usersLoading } = useSearchUsers(userSearchQuery);
 
-  const handleAssign = (data: AssignMembershipFormData) => {
-    assignMutation.mutate(data, {
-      onSuccess: () => {
-        setTimeout(() => navigate({ to: '/' }), REDIRECT_DELAY_MS);
-      },
-    });
-  };
+  const [selectedMemberships, setSelectedMemberships] = useState<SelectedMembership[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  if (orgsLoading) return <PageSkeleton />;
+  const { data: userMembershipsData } = useUserMemberships(selectedUser?.id ?? null);
 
-  const organizations = (orgsData?.organizations ?? []).map((org) => ({
-    id: org.id,
-    name: `${org.name} (${org.type})`,
-  }));
+  // Pre-select existing memberships when data loads
+  useEffect(() => {
+    if (!userMembershipsData?.items || !selectedUser) return;
+    const existing: SelectedMembership[] = userMembershipsData.items.map((m) => ({
+      organizationId: m.organizationId,
+      organizationName: m.organizationName,
+      organizationCode: m.organizationCode,
+      organizationType: m.organizationType,
+      role: m.role as MembershipRoleType,
+    }));
+    setSelectedMemberships(existing);
+  }, [userMembershipsData?.items, selectedUser]);
+
+  const handleSelectUser = useCallback((user: { id: string; username: string }) => {
+    setSelectedUser(user);
+    setUserSearchQuery('');
+    setSelectedMemberships([]);
+    setSubmitError(null);
+    setSubmitSuccess(false);
+  }, []);
+
+  const handleClearUser = useCallback(() => {
+    setSelectedUser(null);
+    setSelectedMemberships([]);
+    setSubmitError(null);
+    setSubmitSuccess(false);
+  }, []);
+
+  const handleMembershipsChange = useCallback((memberships: SelectedMembership[]) => {
+    setSelectedMemberships(memberships);
+    setSubmitError(null);
+    setSubmitSuccess(false);
+  }, []);
+
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setUserSearchQuery(e.target.value);
+  }, []);
+
+  const handleSubmit = useCallback(async () => {
+    if (!selectedUser) return;
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+    setSubmitSuccess(false);
+
+    try {
+      const memberships = selectedMemberships.map((s) => ({
+        organizationId: s.organizationId,
+        role: s.role,
+        status: 'ACTIVE',
+      }));
+      await membershipsApi.replaceUserMemberships(selectedUser.id, { memberships });
+      await queryClient.invalidateQueries({ queryKey: membershipKeys.userMemberships(selectedUser.id) });
+      setSubmitSuccess(true);
+      setTimeout(() => navigate({ to: '/' }), REDIRECT_DELAY_MS);
+    } catch {
+      setSubmitError('Failed to save memberships. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [selectedUser, selectedMemberships, navigate, queryClient]);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Assign Membership"
-        description="Assign a user to an organization with a specific role"
+        title="Manage Memberships"
+        description="Assign, modify, or remove a user's organization memberships"
         backLink={
           <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />
@@ -68,74 +109,165 @@ export function AssignMembershipPage() {
         }
       />
 
-      <div className="mx-auto max-w-2xl">
-        <Card>
-          <CardHeader>
-            <CardTitle>Membership Details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit(handleAssign)} className="space-y-4">
-              <FormField label="User ID" htmlFor="userId" error={errors.userId?.message} required>
-                <Input id="userId" type="text" placeholder="Enter user ID (UUID)" {...register('userId')} />
-              </FormField>
+      <div className="mx-auto max-w-2xl space-y-6">
+        <UserSearchCard
+          selectedUser={selectedUser}
+          userSearchQuery={userSearchQuery}
+          usersData={usersData}
+          usersLoading={usersLoading}
+          onSearchChange={handleSearchChange}
+          onSelectUser={handleSelectUser}
+          onClearUser={handleClearUser}
+        />
 
-              <FormField label="Organization" htmlFor="organizationId" error={errors.organizationId?.message} required>
-                <select
-                  id="organizationId"
-                  {...register('organizationId')}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <option value="">Select organization</option>
-                  {organizations.map((org) => (
-                    <option key={org.id} value={org.id}>{org.name}</option>
-                  ))}
-                </select>
-              </FormField>
+        {selectedUser && (
+          <>
+            <MembershipAssignmentSection
+              selected={selectedMemberships}
+              onChange={handleMembershipsChange}
+              title="Manage Memberships"
+            />
 
-              <FormField label="Role" htmlFor="role" error={errors.role?.message} required>
-                <select
-                  id="role"
-                  {...register('role')}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {MEMBERSHIP_ROLES.map((role) => (
-                    <option key={role} value={role}>{role}</option>
-                  ))}
-                </select>
-              </FormField>
+            {submitError && <p className="text-sm text-destructive">{submitError}</p>}
+            {submitSuccess && (
+              <p className="text-sm text-green-600 dark:text-green-400">
+                Memberships saved successfully! Redirecting...
+              </p>
+            )}
 
-              <FormField label="Status" htmlFor="status" error={errors.status?.message} required>
-                <select
-                  id="status"
-                  {...register('status')}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {MEMBERSHIP_STATUSES.map((status) => (
-                    <option key={status} value={status}>{status}</option>
-                  ))}
-                </select>
-              </FormField>
-
-              {assignMutation.isError && (
-                <p className="text-sm text-destructive">
-                  Failed to assign membership. Please check the data and try again.
-                </p>
-              )}
-              {assignMutation.isSuccess && (
-                <p className="text-sm text-green-600 dark:text-green-400">
-                  Membership assigned successfully! Redirecting...
-                </p>
-              )}
-
-              <div className="flex justify-end gap-3">
-                <Button type="submit" disabled={assignMutation.isPending}>
-                  {assignMutation.isPending ? 'Assigning...' : 'Assign Membership'}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+            <div className="flex justify-end gap-3">
+              <Button type="button" variant="ghost" onClick={() => navigate({ to: '/' })}>
+                Cancel
+              </Button>
+              <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  'Save Memberships'
+                )}
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+/* ── Sub-components ──────────────────────────────────────────────────────── */
+
+interface UserSearchCardProps {
+  selectedUser: { id: string; username: string } | null;
+  userSearchQuery: string;
+  usersData: ReturnType<typeof useSearchUsers>['data'];
+  usersLoading: boolean;
+  onSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onSelectUser: (user: { id: string; username: string }) => void;
+  onClearUser: () => void;
+}
+
+function UserSearchCard({
+  selectedUser,
+  userSearchQuery,
+  usersData,
+  usersLoading,
+  onSearchChange,
+  onSelectUser,
+  onClearUser,
+}: UserSearchCardProps) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Select User</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <FormField label="Username" htmlFor="userSearch" required>
+          <div className="relative">
+            {selectedUser ? (
+              <SelectedUserDisplay username={selectedUser.username} onClear={onClearUser} />
+            ) : (
+              <UserSearchInput
+                query={userSearchQuery}
+                results={usersData}
+                isLoading={usersLoading}
+                onChange={onSearchChange}
+                onSelect={onSelectUser}
+              />
+            )}
+          </div>
+        </FormField>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface SelectedUserDisplayProps {
+  username: string;
+  onClear: () => void;
+}
+
+function SelectedUserDisplay({ username, onClear }: SelectedUserDisplayProps) {
+  return (
+    <div className="flex items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm">
+      <span className="font-medium">{username}</span>
+      <button
+        type="button"
+        onClick={onClear}
+        className="rounded p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label="Clear selected user"
+      >
+        <span aria-hidden>✕</span>
+      </button>
+    </div>
+  );
+}
+
+interface UserSearchInputProps {
+  query: string;
+  results: ReturnType<typeof useSearchUsers>['data'];
+  isLoading: boolean;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onSelect: (user: { id: string; username: string }) => void;
+}
+
+function UserSearchInput({ query, results, isLoading, onChange, onSelect }: UserSearchInputProps) {
+  return (
+    <>
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          id="userSearch"
+          type="text"
+          placeholder="Type at least 3 characters to search..."
+          value={query}
+          onChange={onChange}
+          className="pl-9"
+        />
+        {isLoading && (
+          <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+        )}
+      </div>
+      {results && results.items.length > 0 && (
+        <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-md border bg-popover shadow-md">
+          {results.items.map((user) => (
+            <li key={user.id}>
+              <button
+                type="button"
+                onClick={() => onSelect(user)}
+                className="w-full px-3 py-2 text-left text-sm hover:bg-accent"
+              >
+                {user.username}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {results && results.items.length === 0 && query.length >= 3 && (
+        <p className="mt-1 text-xs text-muted-foreground">No users found</p>
+      )}
+    </>
   );
 }

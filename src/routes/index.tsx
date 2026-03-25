@@ -10,7 +10,6 @@ import { OrganizationDetailPage } from '@/features/organizations/pages/Organizat
 import { CreateMerchantPage } from '@/features/organizations/pages/CreateMerchantPage';
 import { CreateAgentPage } from '@/features/organizations/pages/CreateAgentPage';
 import { PlayersListPage } from '@/features/players/pages/PlayersListPage';
-import { CreatePlayerPage } from '@/features/players/pages/CreatePlayerPage';
 import { CreateUserPage } from '@/features/users/pages/CreateUserPage';
 import { AssignMembershipPage } from '@/features/memberships/pages/AssignMembershipPage';
 import { ChangeMembershipRolePage } from '@/features/memberships/pages/ChangeMembershipRolePage';
@@ -65,12 +64,6 @@ const playersListRoute = createRoute({
   component: PlayersListPage,
 });
 
-const createPlayerRoute = createRoute({
-  getParentRoute: () => authenticatedRoute,
-  path: '/players/create',
-  component: CreatePlayerPage,
-});
-
 const createUserRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/users/create',
@@ -98,7 +91,6 @@ export const routeTree = rootRoute.addChildren([
     createMerchantRoute,
     createAgentRoute,
     playersListRoute,
-    createPlayerRoute,
     createUserRoute,
     assignMembershipRoute,
     changeMembershipRoleRoute,

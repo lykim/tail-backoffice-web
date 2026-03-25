@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect, type ReactNode } from 'react';
 import { setAccessToken, getAccessToken } from '@/api/client';
+import { queryClient } from '@/main';
 import type { Membership, Permission } from '@/types/auth.types';
 
 const MEMBERSHIPS_KEY = 'memberships';
@@ -77,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setAccessToken(null);
     clearMemberships();
+    queryClient.clear();
     setAuthState({
       isAuthenticated: false,
       memberships: [],

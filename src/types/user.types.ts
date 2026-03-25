@@ -56,3 +56,17 @@ export interface AssignableOrganizationsParams {
   sortBy?: string;
   sortDir?: string;
 }
+
+export interface SearchUsersParams {
+  q: string;
+  limit?: number;
+}
+
+export interface UserSearchItem {
+  id: string;
+  username: string;
+}
+
+export interface SearchUsersResponse {
+  items: UserSearchItem[];
+}

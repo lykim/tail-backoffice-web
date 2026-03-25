@@ -39,7 +39,7 @@ export function CreatePlayerPage() {
 
   if (orgsLoading) return <PageSkeleton />;
 
-  const allOrgs = orgsData?.organizations ?? [];
+  const allOrgs = orgsData?.items ?? [];
   const organizations = allOrgs
     .filter((org) => org.type === 'MERCHANT')
     .map((org) => ({ id: org.id, name: org.name }));
