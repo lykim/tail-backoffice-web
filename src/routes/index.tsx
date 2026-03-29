@@ -13,6 +13,7 @@ import { PlayersListPage } from '@/features/players/pages/PlayersListPage';
 import { CreateUserPage } from '@/features/users/pages/CreateUserPage';
 import { AssignMembershipPage } from '@/features/memberships/pages/AssignMembershipPage';
 import { ChangeMembershipRolePage } from '@/features/memberships/pages/ChangeMembershipRolePage';
+import { AuditTrailPage } from '@/features/audit/pages/AuditTrailPage';
 
 const rootRoute = createRootRoute();
 
@@ -82,6 +83,12 @@ const changeMembershipRoleRoute = createRoute({
   component: ChangeMembershipRolePage,
 });
 
+const auditTrailRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/audit-trail',
+  component: AuditTrailPage,
+});
+
 export const routeTree = rootRoute.addChildren([
   loginRoute,
   authenticatedRoute.addChildren([
@@ -94,5 +101,6 @@ export const routeTree = rootRoute.addChildren([
     createUserRoute,
     assignMembershipRoute,
     changeMembershipRoleRoute,
+    auditTrailRoute,
   ]),
 ]);

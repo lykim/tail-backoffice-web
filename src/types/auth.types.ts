@@ -19,7 +19,8 @@ export type Permission =
   | 'player.create'
   | 'player.update'
   | 'player.activate'
-  | 'player.deactivate';
+  | 'player.deactivate'
+  | 'audit.view';
 
 export type MembershipRole = 'OWNER' | 'ADMIN' | 'OPERATOR';
 
