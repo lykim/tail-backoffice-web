@@ -305,3 +305,73 @@ Build these shared components to enforce consistency:
 | `PageSkeleton` / `TableSkeleton` | Loading placeholders |
 
 These components live in `src/components/` (app-wide) or `src/components/ui/` (primitives).
+
+---
+
+## Global Settings Pattern
+
+### Design Rationale
+Global user preferences (timezone, theme, language) should be:
+- **Accessible** — always reachable from any page
+- **Non-intrusive** — not cluttering the main navigation
+- **Discoverable** — visible but not distracting
+
+### Implementation: Floating Action Button + Drawer
+
+```
+┌─────────────────────────────────────────────────┐
+│                                                 │
+│                 Main Content                    │
+│                                                 │
+│                                                 │
+│                                         ┌─────┐ │
+│                                         │ ⚙️  │ │  ← FAB (bottom-right)
+│                                         └─────┘ │
+└─────────────────────────────────────────────────┘
+
+When clicked:
+┌─────────────────────────────────────┬───────────┐
+│                                     │ Settings  │
+│           Main Content              │           │
+│           (dimmed overlay)          │ Timezone  │
+│                                     │ [Select]  │
+│                                     │           │
+│                                     │ Theme     │
+│                                     │ [L][D][S] │
+└─────────────────────────────────────┴───────────┘
+```
+
+### Components
+
+| Component | Location | Purpose |
+|-----------|----------|---------|
+| `SettingsFab` | `src/components/SettingsFab.tsx` | Floating gear button, fixed bottom-right |
+| `SettingsDrawer` | `src/components/SettingsDrawer.tsx` | Slide-in panel from right |
+
+### FAB Styling
+- Position: `fixed bottom-6 right-6`
+- Size: `h-12 w-12` (48px)
+- Shape: `rounded-full`
+- Color: Primary brand color
+- Shadow: `shadow-lg` with hover `shadow-xl`
+- Z-index: Below modals (`z-30`)
+
+### Drawer Behavior
+- Slides in from right edge
+- Overlay dims background (`bg-black/50`)
+- Click outside or X button to close
+- Settings auto-save (no submit button needed)
+- Show "Settings are saved automatically" hint at bottom
+
+### What Goes in Settings Drawer
+✅ **Include:**
+- Timezone preference
+- Theme (light/dark/system)
+- Language (if i18n supported)
+- Display density (compact/comfortable)
+
+❌ **Do NOT include:**
+- Navigation items
+- User profile/account settings (separate page)
+- Logout (stays in sidebar)
+- Feature-specific settings (belong in that feature's page)

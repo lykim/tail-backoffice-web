@@ -1,19 +1,18 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { Menu } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { useSidebar } from '@/context/SidebarContext';
 import { Button } from '@/components/ui/button';
 import { Breadcrumb } from '@/components/Breadcrumb';
+import { SettingsFab } from '@/components/SettingsFab';
 import { Sidebar } from './Sidebar';
 
 export function DashboardLayout() {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  const handleOpenSidebar = useCallback(() => setIsSidebarOpen(true), []);
-  const handleCloseSidebar = useCallback(() => setIsSidebarOpen(false), []);
+  const { setMobileOpen } = useSidebar();
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -27,14 +26,14 @@ export function DashboardLayout() {
 
   return (
     <div className="flex h-screen bg-surface">
-      <Sidebar isOpen={isSidebarOpen} onClose={handleCloseSidebar} />
+      <Sidebar />
 
       <div className="flex flex-1 flex-col overflow-hidden">
         <header className="flex h-14 items-center gap-4 border-b bg-background px-4 lg:hidden">
           <Button
             variant="ghost"
             size="icon"
-            onClick={handleOpenSidebar}
+            onClick={() => setMobileOpen(true)}
             aria-label="Open sidebar"
           >
             <Menu className="h-5 w-5" />
@@ -49,6 +48,8 @@ export function DashboardLayout() {
           </div>
         </main>
       </div>
+
+      <SettingsFab />
     </div>
   );
 }

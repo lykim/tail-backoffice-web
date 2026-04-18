@@ -1,8 +1,8 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { Home, Building2, Plus, UserPlus, Shield, ClipboardList, LogOut, X } from 'lucide-react';
+import { Home, Building2, Plus, UserPlus, Shield, ClipboardList, LogOut, X, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { useSidebar } from '@/context/SidebarContext';
 import { PermissionGate } from '@/components/guards/PermissionGate';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import { cn } from '@/lib/utils';
 
 import type { Permission } from '@/types/auth.types';
@@ -57,14 +57,10 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-interface SidebarProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-export function Sidebar({ isOpen, onClose }: SidebarProps) {
+export function Sidebar() {
   const location = useLocation();
   const { logout, memberships } = useAuth();
+  const { isCollapsed, isMobileOpen, toggleCollapsed, setMobileOpen } = useSidebar();
 
   const activeMembership = memberships[0];
 
@@ -76,44 +72,60 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   };
 
   const handleNavClick = () => {
-    onClose();
+    setMobileOpen(false);
+  };
+
+  const handleCloseMobile = () => {
+    setMobileOpen(false);
   };
 
   return (
     <>
-      {isOpen && (
+      {isMobileOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={onClose}
+          onClick={handleCloseMobile}
           aria-hidden="true"
         />
       )}
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:translate-x-0 lg:static lg:z-auto',
-          isOpen ? 'translate-x-0' : '-translate-x-full',
+          'fixed inset-y-0 left-0 z-50 flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-200 lg:static lg:z-auto',
+          isCollapsed ? 'lg:w-16' : 'lg:w-64',
+          'w-64',
+          isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         )}
       >
         <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
-          <div>
-            <h1 className="text-xl font-bold">Backoffice</h1>
-            {activeMembership && (
-              <p className="text-xs text-sidebar-muted mt-1">
-                {activeMembership.organizationType} · {activeMembership.role}
-              </p>
-            )}
-          </div>
+          {!isCollapsed && (
+            <div className="min-w-0 flex-1">
+              <h1 className="text-xl font-bold truncate">Backoffice</h1>
+              {activeMembership && (
+                <p className="text-xs text-sidebar-muted mt-1 truncate">
+                  {activeMembership.organizationType} · {activeMembership.role}
+                </p>
+              )}
+            </div>
+          )}
           <button
-            onClick={onClose}
+            onClick={handleCloseMobile}
             className="rounded-md p-1.5 text-sidebar-muted hover:text-sidebar-foreground lg:hidden"
             aria-label="Close sidebar"
           >
             <X className="h-5 w-5" />
           </button>
+          <button
+            onClick={toggleCollapsed}
+            className="hidden lg:flex rounded-md p-1.5 text-sidebar-muted hover:text-sidebar-foreground"
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? <PanelLeft className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+          </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-4 space-y-1">
+        <nav className="flex-1 overflow-y-auto p-2 space-y-1">
           {NAV_ITEMS.map((item) => {
             if (!hasRequiredOrgType(item.requiredOrgTypes)) {
               return null;
@@ -127,14 +139,16 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   to={item.path}
                   onClick={handleNavClick}
                   className={cn(
-                    'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    'flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    isCollapsed ? 'justify-center' : 'gap-3',
                     isActive
                       ? 'bg-sidebar-accent text-sidebar-foreground'
                       : 'text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground',
                   )}
+                  title={isCollapsed ? item.label : undefined}
                 >
                   {item.icon}
-                  {item.label}
+                  {!isCollapsed && <span className="truncate">{item.label}</span>}
                 </Link>
               </>
             );
@@ -151,14 +165,17 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           })}
         </nav>
 
-        <div className="p-4 space-y-3 border-t border-sidebar-border">
-          <ThemeToggle variant="full" />
+        <div className="p-2 border-t border-sidebar-border">
           <button
             onClick={logout}
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className={cn(
+              'flex w-full items-center rounded-md px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground',
+              isCollapsed ? 'justify-center' : 'gap-3',
+            )}
+            title={isCollapsed ? 'Logout' : undefined}
           >
             <LogOut className="h-5 w-5" />
-            Logout
+            {!isCollapsed && <span>Logout</span>}
           </button>
         </div>
       </aside>

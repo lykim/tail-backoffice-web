@@ -1,24 +1,12 @@
 import { X } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { useTimezone } from '@/context/TimezoneContext';
 
 import type { AuditEvent } from '@/types/audit.types';
 
 interface AuditEventDetailPanelProps {
   event: AuditEvent;
   onClose: () => void;
-}
-
-function formatTimestamp(iso: string): string {
-  const date = new Date(iso);
-  return date.toLocaleString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
 }
 
 function SnapshotBlock({ label, data }: { label: string; data: unknown }) {
@@ -42,6 +30,8 @@ function SnapshotBlock({ label, data }: { label: string; data: unknown }) {
 }
 
 export function AuditEventDetailPanel({ event, onClose }: AuditEventDetailPanelProps) {
+  const { formatDateTime } = useTimezone();
+
   const handleOverlayClick = () => {
     onClose();
   };
@@ -84,7 +74,7 @@ export function AuditEventDetailPanel({ event, onClose }: AuditEventDetailPanelP
 
           <div>
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Timestamp</span>
-            <p className="mt-1 text-sm">{formatTimestamp(event.timestamp)}</p>
+            <p className="mt-1 text-sm">{formatDateTime(event.timestamp)}</p>
           </div>
 
           <div className="border-t pt-4">

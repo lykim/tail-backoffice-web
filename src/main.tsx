@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { ThemeProvider } from '@/features/shared/context/ThemeContext'
 import { AuthProvider } from '@/features/auth/context/AuthContext'
+import { SidebarProvider } from '@/context/SidebarContext'
+import { TimezoneProvider } from '@/context/TimezoneContext'
 import { routeTree } from '@/routes'
 import './index.css'
 
@@ -29,11 +31,15 @@ declare module '@tanstack/react-router' {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <RouterProvider router={router} />
-        </AuthProvider>
-      </QueryClientProvider>
+      <TimezoneProvider>
+        <SidebarProvider>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <RouterProvider router={router} />
+            </AuthProvider>
+          </QueryClientProvider>
+        </SidebarProvider>
+      </TimezoneProvider>
     </ThemeProvider>
   </React.StrictMode>,
 )
